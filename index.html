@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notre Calendrier de l'Avent ❤️</title>
+    
+    <!-- Polices élégantes et chaleureuses (Google Fonts) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS pour le design responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        bordeaux: {
+                            800: '#3d101a',
+                            900: '#26080f',
+                            950: '#160408',
+                        },
+                        or: {
+                            200: '#f5e6c8',
+                            300: '#e8cd9a',
+                            400: '#d4af37',
+                            500: '#b89225',
+                        },
+                        creme: '#fdfbf7'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* ==========================================================================
+           STYLES PERSONNALISÉS & ANIMATIONS
+           ========================================================================== */
+        body {
+            background: radial-gradient(circle at top center, #4a121f 0%, #24070e 60%, #120206 100%);
+            color: #fdfbf7;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Effet papier / carte élégante */
+        .card-avent {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(232, 205, 154, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+            transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .card-avent:hover {
+            transform: translateY(-4px) scale(1.02);
+            border-color: rgba(232, 205, 154, 0.7);
+            box-shadow: 0 12px 36px rgba(212, 175, 55, 0.2);
+        }
+
+        /* Case déjà ouverte */
+        .card-opened {
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.22) 0%, rgba(184, 146, 37, 0.08) 100%);
+            border: 1px solid rgba(212, 175, 55, 0.65);
+        }
+
+        /* Case disponible aujourd'hui (petite lueur dorée) */
+        .card-today {
+            border: 1.5px solid #e8cd9a;
+            box-shadow: 0 0 20px rgba(232, 205, 154, 0.35);
+            animation: pulse-gold 3s infinite;
+        }
+
+        @keyframes pulse-gold {
+            0%, 100% { box-shadow: 0 0 15px rgba(232, 205, 154, 0.25); }
+            50% { box-shadow: 0 0 28px rgba(232, 205, 154, 0.55); }
+        }
+
+        /* Animation de secousse si on clique trop tôt */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px) rotate(-2deg); }
+            40% { transform: translateX(6px) rotate(2deg); }
+            60% { transform: translateX(-4px) rotate(-1deg); }
+            80% { transform: translateX(4px) rotate(1deg); }
+        }
+
+        .animate-shake {
+            animation: shake 0.45s ease-in-out;
+        }
+
+        /* Animation d'apparition de la lettre d'amour */
+        @keyframes modalAppear {
+            0% { opacity: 0; transform: scale(0.9) translateY(15px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-content-anim {
+            animation: modalAppear 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Cœurs flottants dans la modale */
+        @keyframes floatHeart {
+            0% {
+                transform: translateY(0) scale(0.8);
+                opacity: 0;
+            }
+            20% {
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateY(-130px) scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        .floating-heart {
+            position: absolute;
+            pointer-events: none;
+            animation: floatHeart 2.8s ease-out forwards;
+        }
+
+        /* Canvas neige en arrière-plan */
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-or-400 selection:text-bordeaux-950">
+
+    <!-- Arrière-plan flocons de neige doux -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Notification toast (remplace alert() pour les messages de patience) -->
+    <div id="toast-notification" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-4">
+        <div class="bg-bordeaux-900/95 border border-or-300/60 text-creme px-6 py-3.5 rounded-full shadow-2xl backdrop-blur-md flex items-center gap-3 text-sm sm:text-base font-medium">
+            <span class="text-xl">✨</span>
+            <span id="toast-text">Patience mon amour, ce n'est pas encore le jour ! ❤️</span>
+        </div>
+    </div>
+
+    <!-- Conteneur principal -->
+    <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col min-h-screen">
+        
+        <!-- En-tête romantique -->
+        <header class="text-center mb-10 sm:mb-14">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-or-300/30 text-or-200 text-xs sm:text-sm tracking-widest uppercase mb-4">
+                <span>❄️</span>
+                <span>24 jours d'amour avant Noël</span>
+                <span>❄️</span>
+            </div>
+            
+            <h1 class="font-serif text-4xl sm:text-6xl font-bold text-creme tracking-tight mb-3 drop-shadow-sm">
+                Pour toi, <span id="partner-name-display" class="text-or-300 italic">Mon Amour</span>
+            </h1>
+            
+            <p class="text-or-200/80 max-w-xl mx-auto text-sm sm:text-base font-light leading-relaxed">
+                Chaque jour jusqu'au 24 décembre, ouvre une petite enveloppe pour découvrir un mot doux que j'ai écrit rien que pour toi.
+            </p>
+
+            <!-- Barre de progression discrète -->
+            <div class="mt-6 max-w-xs mx-auto">
+                <div class="flex justify-between text-xs text-or-200/70 mb-1.5">
+                    <span>Mots découverts</span>
+                    <span id="progress-text">0 / 24</span>
+                </div>
+                <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-or-400 to-or-200 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Grille des 24 cases du calendrier -->
+        <main class="flex-grow">
+            <div id="calendar-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3.5 sm:gap-5">
+                <!-- Les 24 cases seront générées automatiquement ici par JavaScript -->
+            </div>
+        </main>
+
+        <!-- Pied de page & Outils de test pour le créateur -->
+        <footer class="mt-16 pt-8 border-t border-white/10 text-center text-xs text-or-200/50 space-y-4">
+            <p class="font-serif italic text-base text-or-200/80">
+                Fait avec tout mon amour pour toi ❤️
+            </p>
+
+            <!-- =================================================================
+                 ZONE DE TEST POUR TOI (LE CRÉATEUR)
+                 Tu peux supprimer ou commenter ce bloc <div> avant de lui envoyer
+                 le lien, ou le laisser discret en bas de page.
+                 ================================================================= -->
+            <div id="creator-tools" class="pt-2 flex flex-wrap items-center justify-center gap-3 opacity-60 hover:opacity-100 transition-opacity">
+                <button id="toggle-preview-btn" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-or-200 transition cursor-pointer">
+                    🔓 Mode aperçu : Désactivé
+                </button>
+                <button id="reset-progress-btn" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-or-200 transition cursor-pointer">
+                    🔄 Réinitialiser les cases ouvertes
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- =====================================================================
+         MODALE (FENÊTRE) QUI AFFICHE LE MOT D'AMOUR DU JOUR
+         ===================================================================== -->
+    <div id="love-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm transition-opacity duration-300">
+        <!-- Conteneur de la carte lettre -->
+        <div class="relative w-full max-w-lg bg-creme text-bordeaux-950 rounded-2xl shadow-2xl p-6 sm:p-10 border-2 border-or-400 modal-content-anim overflow-hidden">
+            
+            <!-- Zone pour les cœurs flottants -->
+            <div id="hearts-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+            <!-- Décoration d'angle -->
+            <div class="absolute top-3 left-3 text-or-500/40 text-xl select-none">❦</div>
+            <div class="absolute top-3 right-3 text-or-500/40 text-xl select-none">❦</div>
+
+            <!-- Bouton fermer -->
+            <button id="close-modal-btn" aria-label="Fermer" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-bordeaux-900/5 hover:bg-bordeaux-900/15 text-bordeaux-900 flex items-center justify-center transition cursor-pointer z-10">
+                ✕
+            </button>
+
+            <!-- Contenu de la lettre -->
+            <div class="relative z-10 text-center">
+                <span id="modal-day-badge" class="inline-block px-3.5 py-1 rounded-full bg-bordeaux-900 text-or-200 text-xs font-medium tracking-widest uppercase mb-4">
+                    1er Décembre
+                </span>
+
+                <h2 id="modal-title" class="font-serif text-2xl sm:text-3xl font-bold text-bordeaux-900 mb-5">
+                    Mon petit mot du jour
+                </h2>
+
+                <!-- Ligne séparatrice dorée -->
+                <div class="w-16 h-0.5 bg-or-400 mx-auto mb-6"></div>
+
+                <!-- Le message d'amour -->
+                <p id="modal-message" class="font-serif text-xl sm:text-2xl italic leading-relaxed text-bordeaux-800 mb-8 px-2">
+                    "Ton message apparaîtra ici..."
+                </p>
+
+                <!-- Signature -->
+                <p id="modal-signature" class="text-xs sm:text-sm uppercase tracking-widest text-or-500 font-semibold">
+                    Je t'aime infiniment ❤️
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         SCRIPT PRINCIPAL (PERSONNALISATION FACILE JUSTE EN DESSOUS !)
+         ===================================================================== -->
+    <script>
+        /* =====================================================================
+           1. PERSONNALISATION : MODIFIE UNIQUEMENT CETTE SECTION !
+           ===================================================================== */
+        
+        // Prénom ou surnom de ta copine affiché en grand en haut de la page :
+        const PRENOM_COPINE = "Mon Amour";
+
+        // Ta signature affichée en bas de chaque petit mot :
+        const TA_SIGNATURE = "Ton amoureux qui t'aime plus que tout ❤️";
+
+        // Option pour mélanger les cases (true = dans le désordre comme un vrai calendrier, false = de 1 à 24 dans l'ordre) :
+        const MELANGER_CASES = true;
+
+        // Afficher ou cacher les boutons de test en bas de page (mets false avant de lui envoyer si tu veux) :
+        const AFFICHER_OUTILS_TEST = true;
+
+        // Tes 24 petits mots d'amour (du jour 1 au jour 24) :
+        // Astuce : Garde bien les guillemets "..." et la virgule à la fin de chaque ligne !
+        const messages = [
+            {
+                jour: 1,
+                titre: "Le début d'un mois magique",
+                texte: "Décembre commence, et ma plus belle chance cette année, c'est de le passer à tes côtés. Merci d'illuminer chacun de mes jours."
+            },
+            {
+                jour: 2,
+                titre: "Ton sourire",
+                texte: "S'il y a bien une chose capable de réchauffer les journées les plus froides d'hiver, c'est ton sourire. Ne cesse jamais de rayonner."
+            },
+            {
+                jour: 3,
+                titre: "Une évidence",
+                texte: "Plus le temps passe et plus je réalise à quel point je suis fou de toi. Tu es mon refuge, ma joie et ma plus belle évidence."
+            },
+            {
+                jour: 4,
+                titre: "Petit rappel du jour",
+                texte: "Juste un petit mot pour te rappeler que tu es magnifique, brillante, et que je suis extrêmement fier de la femme que tu es."
+            },
+            {
+                jour: 5,
+                titre: "Douceur hivernale",
+                texte: "Mon endroit préféré au monde ? N'importe où, tant que je suis blotti contre toi sous un plaid avec un chocolat chaud."
+            },
+            {
+                jour: 6,
+                titre: "Ton rire",
+                texte: "Ton rire est sans aucun doute ma mélodie préférée. J'espère passer le reste de ma vie à trouver des raisons de te faire rire."
+            },
+            {
+                jour: 7,
+                titre: "Déjà une semaine !",
+                texte: "Chaque matin, ma première pensée est pour toi. Tu rends ma vie tellement plus douce et plus belle depuis que tu en fais partie."
+            },
+            {
+                jour: 8,
+                titre: "Ce que j'aime chez toi",
+                texte: "J'aime ta bienveillance, ta sensibilité, ta façon de voir le monde et cette petite étincelle dans tes yeux quand tu es heureuse."
+            },
+            {
+                jour: 9,
+                titre: "Bon pour un massage",
+                texte: "Surprise du jour ! Ce mot vaut pour un long massage détente ce soir, sans limite de temps et avec plein de bisous."
+            },
+            {
+                jour: 10,
+                titre: "Mon bonheur",
+                texte: "Avant de te rencontrer, je ne savais pas qu'on pouvait aimer quelqu'un aussi fort. Merci d'être exactement comme tu es."
+            },
+            {
+                jour: 11,
+                titre: "Nos souvenirs",
+                texte: "Quand je repense à tous nos moments passés ensemble, j'ai le sourire aux lèvres. Et le plus beau, c'est que tout reste à écrire."
+            },
+            {
+                jour: 12,
+                titre: "À mi-chemin",
+                texte: "Nous sommes déjà à la moitié du calendrier, mais mon amour pour toi, lui, ne fait que grandir un peu plus chaque seconde."
+            },
+            {
+                jour: 13,
+                titre: "Ma porte-bonheur",
+                texte: "Certains disent que le 13 porte chance, mais moi je n'ai pas besoin de superstition : ma plus grande chance, c'est toi."
+            },
+            {
+                jour: 14,
+                titre: "Dans tes bras",
+                texte: "Il suffit que tu me prennes dans tes bras pour que tous mes soucis disparaissent. Tu es mon calme au milieu de la tempête."
+            },
+            {
+                jour: 15,
+                titre: "À croquer",
+                texte: "Si tu savais à quel point je te trouve irrésistible... Même au réveil, même en pyjama, tu es la plus belle femme du monde à mes yeux."
+            },
+            {
+                jour: 16,
+                titre: "Nos projets",
+                texte: "J'ai tellement hâte de découvrir tout ce que l'avenir nous réserve : nos prochains voyages, nos fous rires et nos futurs rêves."
+            },
+            {
+                jour: 17,
+                titre: "Merci pour tout",
+                texte: "Merci de me soutenir, de me comprendre et de m'aimer comme tu le fais. Tu fais de moi un homme meilleur chaque jour."
+            },
+            {
+                jour: 18,
+                titre: "Bon pour un dîner",
+                texte: "Ce soir ou ce week-end, c'est moi qui m'occupe de tout ! Choisis ton plat préféré ou ton restaurant favori, je t'invite."
+            },
+            {
+                jour: 19,
+                titre: "Mon cœur t'appartient",
+                texte: "Si je devais recommencer ma vie, je te choisirais encore et encore, sans la moindre hésitation."
+            },
+            {
+                jour: 20,
+                titre: "Plus que 4 jours...",
+                texte: "La magie de Noël approche à grands pas, mais la vraie magie dans ma vie, c'est de me réveiller à tes côtés."
+            },
+            {
+                jour: 21,
+                titre: "Premier jour de l'hiver",
+                texte: "Aujourd'hui c'est l'hiver, mais dans mon cœur il fait toujours chaud parce que tu y habites. Viens vite que je te réchauffe."
+            },
+            {
+                jour: 22,
+                titre: "Tu es unique",
+                texte: "Il n'y a personne d'autre comme toi sur cette Terre. Tu es précieuse, rare, et je chéris chaque instant passé avec toi."
+            },
+            {
+                jour: 23,
+                titre: "À la veille du réveillon",
+                texte: "Demain c'est Noël, mais je n'ai rien besoin de demander au Père Noël : j'ai déjà le plus beau cadeau du monde."
+            },
+            {
+                jour: 24,
+                titre: "Joyeux Noël mon amour !",
+                texte: "24 jours de petits mots pour te dire une seule et même chose : je t'aime à la folie, aujourd'hui, demain et pour toujours. Joyeux Noël mon cœur ! 🎄❤️"
+            }
+        ];
+
+        /* =====================================================================
+           2. LOGIQUE DU CALENDRIER (NE PAS MODIFIER SAUF SI TU SAIS CE QUE TU FAIS)
+           ===================================================================== */
+        
+        const STORAGE_KEY = 'avent_amour_opened_days_v1';
+        const ORDER_STORAGE_KEY = 'avent_amour_order_v1';
+        let previewMode = false; // Permet de tester toutes les cases avant décembre
+        let openedDays = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+        // Initialisation au chargement de la page
+        document.addEventListener('DOMContentLoaded', () => {
+            // Appliquer le prénom et la signature personnalisés
+            document.getElementById('partner-name-display').textContent = PRENOM_COPINE;
+            document.getElementById('modal-signature').textContent = TA_SIGNATURE;
+
+            // Gérer la visibilité des outils de test
+            if (!AFFICHER_OUTILS_TEST) {
+                document.getElementById('creator-tools').style.display = 'none';
+            }
+
+            // Générer le calendrier et la neige
+            renderCalendar();
+            updateProgress();
+            initSnow();
+            setupEventListeners();
+        });
+
+        // Détermine quels jours sont débloqués selon la date réelle
+        function getMaxAllowedDay() {
+            if (previewMode) return 24;
+
+            const now = new Date();
+            const month = now.getMonth(); // 0 = Janvier, 11 = Décembre
+            const day = now.getDate();
+
+            // Si nous sommes en décembre (mois 11)
+            if (month === 11) {
+                return Math.min(day, 24);
+            }
+            
+            // Si on est avant décembre (ex: novembre), aucune case n'est ouverte par défaut (sauf en mode aperçu)
+            return 0;
+        }
+
+        // Récupère ou crée l'ordre des cases (mélangé de façon stable pour ne pas changer à chaque rechargement)
+        function getCalendarOrder() {
+            if (!MELANGER_CASES) {
+                return messages.map((_, idx) => idx);
+            }
+
+            let savedOrder = JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY));
+            if (savedOrder && savedOrder.length === 24) {
+                return savedOrder;
+            }
+
+            // Mélange de Fisher-Yates
+            const indices = Array.from({ length: 24 }, (_, i) => i);
+            for (let i = indices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indices[i], indices[j]] = [indices[j], indices[i]];
+            }
+            localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(indices));
+            return indices;
+        }
+
+        // Construit la grille des 24 cases
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const maxAllowedDay = getMaxAllowedDay();
+            const now = new Date();
+            const isDecember = now.getMonth() === 11;
+            const todayDate = isDecember ? now.getDate() : -1;
+
+            const order = getCalendarOrder();
+
+            order.forEach((msgIndex) => {
+                const item = messages[msgIndex];
+                const dayNum = item.jour;
+                const isOpened = openedDays.includes(dayNum);
+                const isUnlocked = dayNum <= maxAllowedDay;
+                const isToday = dayNum === todayDate && !previewMode;
+
+                // Création de la carte
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.dataset.day = dayNum;
+                
+                // Classes de base + états visuels
+                let stateClasses = 'card-avent relative aspect-square rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer select-none group overflow-hidden';
+                if (isOpened) stateClasses += ' card-opened';
+                if (isToday && !isOpened) stateClasses += ' card-today';
+                if (!isUnlocked) stateClasses += ' opacity-80';
+
+                card.className = stateClasses;
+
+                // Icône selon l'état
+                let statusIcon = '';
+                if (isOpened) {
+                    statusIcon = '<span class="text-lg sm:text-xl text-or-300 transition-transform group-hover:scale-125">💌</span>';
+                } else if (isUnlocked) {
+                    statusIcon = '<span class="text-lg sm:text-xl text-or-200 animate-bounce">✨</span>';
+                } else {
+                    statusIcon = '<span class="text-sm sm:text-base text-or-200/40">🔒</span>';
+                }
+
+                // Contenu HTML de la case
+                card.innerHTML = `
+                    <!-- Petit motif décoratif en fond -->
+                    <div class="absolute inset-0 border border-or-300/10 rounded-2xl m-1.5 pointer-events-none"></div>
+                    
+                    <span class="font-serif text-3xl sm:text-4xl font-bold ${isOpened ? 'text-or-300' : 'text-creme'} group-hover:text-or-200 transition-colors">
+                        ${dayNum}
+                    </span>
+                    
+                    <div class="mt-2">
+                        ${statusIcon}
+                    </div>
+
+                    ${isToday && !isOpened ? '<span class="absolute bottom-2 text-[10px] uppercase tracking-wider text-or-300 font-medium">Aujourd\'hui</span>' : ''}
+                    ${isOpened ? '<span class="absolute bottom-2 text-[10px] uppercase tracking-wider text-or-300/80">Lu ❤️</span>' : ''}
+                `;
+
+                // Gestion du clic sur la case
+                card.addEventListener('click', () => handleCardClick(card, item, isUnlocked));
+
+                grid.appendChild(card);
+            });
+        }
+
+        // Gère le clic sur une case
+        function handleCardClick(cardElement, item, isUnlocked) {
+            if (!isUnlocked) {
+                // Animation de secousse
+                cardElement.classList.remove('animate-shake');
+                void cardElement.offsetWidth; // Force le redémarrage de l'animation CSS
+                cardElement.classList.add('animate-shake');
+
+                // Messages mignons aléatoires quand on clique trop tôt
+                const patienceMessages = [
+                    `Patience mon amour, il faut attendre le ${item.jour} décembre ! ❤️`,
+                    `Chut ! Cette surprise est réservée pour le ${item.jour} décembre ✨`,
+                    `Pas encore mon cœur ! Reviens le ${item.jour} décembre 😘`,
+                    `Encore un peu de patience avant d'ouvrir le jour ${item.jour} ❄️`
+                ];
+                const randomMsg = patienceMessages[Math.floor(Math.random() * patienceMessages.length)];
+                showToast(randomMsg);
+                return;
+            }
+
+            // Si la case est débloquée : on la marque comme ouverte et on affiche la lettre
+            if (!openedDays.includes(item.jour)) {
+                openedDays.push(item.jour);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(openedDays));
+                updateProgress();
+                renderCalendar(); // Met à jour l'icône de la case
+            }
+
+            openLoveModal(item);
+        }
+
+        // Ouvre la modale avec le message romantique
+        function openLoveModal(item) {
+            const modal = document.getElementById('love-modal');
+            const badge = document.getElementById('modal-day-badge');
+            const title = document.getElementById('modal-title');
+            const msg = document.getElementById('modal-message');
+
+            badge.textContent = item.jour === 1 ? '1er Décembre' : `${item.jour} Décembre`;
+            title.textContent = item.titre;
+            msg.textContent = `« ${item.texte} »`;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            // Lancer une pluie de petits cœurs doux
+            spawnFloatingHearts();
+        }
+
+        // Ferme la modale
+        function closeLoveModal() {
+            const modal = document.getElementById('love-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('hearts-container').innerHTML = '';
+        }
+
+        // Crée des petits cœurs flottants dans la modale
+        function spawnFloatingHearts() {
+            const container = document.getElementById('hearts-container');
+            container.innerHTML = '';
+            const heartSymbols = ['❤️', '💖', '✨', '💕'];
+
+            for (let i = 0; i < 14; i++) {
+                setTimeout(() => {
+                    const heart = document.createElement('span');
+                    heart.className = 'floating-heart text-lg sm:text-xl';
+                    heart.textContent = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+                    heart.style.left = `${10 + Math.random() * 80}%`;
+                    heart.style.bottom = '10px';
+                    heart.style.animationDuration = `${2 + Math.random() * 1.5}s`;
+                    container.appendChild(heart);
+
+                    setTimeout(() => heart.remove(), 3500);
+                }, i * 180);
+            }
+        }
+
+        // Affiche une petite notification douce en haut de l'écran
+        let toastTimeout;
+        function showToast(text) {
+            const toast = document.getElementById('toast-notification');
+            const toastText = document.getElementById('toast-text');
+            toastText.textContent = text;
+
+            toast.classList.remove('opacity-0', '-translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-4');
+            }, 3200);
+        }
+
+        // Met à jour la barre de progression
+        function updateProgress() {
+            const count = openedDays.length;
+            const percent = Math.round((count / 24) * 100);
+            document.getElementById('progress-text').textContent = `${count} / 24`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+        }
+
+        // Événements des boutons (modale + outils de test)
+        function setupEventListeners() {
+            // Fermer la modale au clic sur la croix ou en dehors de la carte
+            document.getElementById('close-modal-btn').addEventListener('click', closeLoveModal);
+            document.getElementById('love-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'love-modal') closeLoveModal();
+            });
+
+            // Touche Échap pour fermer la modale
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeLoveModal();
+            });
+
+            // Bouton Mode Aperçu (tout débloquer pour tester)
+            const previewBtn = document.getElementById('toggle-preview-btn');
+            previewBtn.addEventListener('click', () => {
+                previewMode = !previewMode;
+                previewBtn.textContent = previewMode 
+                    ? '🔓 Mode aperçu : Activé (Toutes les cases ouvertes)' 
+                    : '🔒 Mode aperçu : Désactivé';
+                
+                if (previewMode) {
+                    previewBtn.classList.add('border-or-400', 'text-or-300');
+                    showToast('Mode aperçu activé : tu peux tester les 24 cases !');
+                } else {
+                    previewBtn.classList.remove('border-or-400', 'text-or-300');
+                    showToast('Mode normal activé (selon la date du jour).');
+                }
+                renderCalendar();
+            });
+
+            // Bouton Réinitialiser la progression
+            document.getElementById('reset-progress-btn').addEventListener('click', () => {
+                openedDays = [];
+                localStorage.removeItem(STORAGE_KEY);
+                updateProgress();
+                renderCalendar();
+                showToast('Toutes les cases ont été refermées !');
+            });
+        }
+
+        /* =====================================================================
+           3. ANIMATION SUBTILE DE FLOCONS DE NEIGE EN ARRIÈRE-PLAN
+           ===================================================================== */
+        function initSnow() {
+            const canvas = document.getElementById('snow-canvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            const flakes = Array.from({ length: 55 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2.5 + 0.8,
+                speedY: Math.random() * 0.7 + 0.25,
+                speedX: Math.random() * 0.4 - 0.2,
+                opacity: Math.random() * 0.5 + 0.15
+            }));
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            function draw() {
+                ctx.clearRect(0, 0, width, height);
+                flakes.forEach(f => {
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(253, 251, 247, ${f.opacity})`;
+                    ctx.fill();
+
+                    f.y += f.speedY;
+                    f.x += f.speedX;
+
+                    if (f.y > height) {
+                        f.y = -5;
+                        f.x = Math.random() * width;
+                    }
+                    if (f.x > width) f.x = 0;
+                    if (f.x < 0) f.x = width;
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+    </script>
+</body>
+</html>
